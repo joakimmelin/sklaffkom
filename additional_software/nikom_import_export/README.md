@@ -1,4 +1,29 @@
-# NiKom migration
+# Migrate from NiKom to Sklaffkom
+
+These are two Python scripts developed to export all user data, letters, conferences and posts from [NiKom](https://github.com/punktniklas/NiKom) to [Sklaffkom](https://github.com/joakimmelin/sklaffkom). I've been working on this for some time for a very simple reason:  I run a [NiKom based BBS](https://www.deltacity.se) that's been online for 10+ years and have over 200 users and close to 30000 posts in a number of conferences. Problem is, even though NiKom is a very fine, very stable, piece of software but it also requires a Amiga computer, physical or emulated. I've been running this in a emulated Amiga 3000 for a couple of years now and I'm tired of running a virtual Windows 10 PC in Proxmox and then run a emulated Amiga under that with all the issues that comes with it. Yes I know I can emulate a Amiga in Linux but it still eats CPU like popcorn and it has it's separate issues with mouse tracking, etc. 
+
+So I wanted to move from NiKom to Sklaffkom since I spend most of my time tinkering with the latter anyway. 
+
+This is a very simple instruction on how to do that. 
+
+What works (export from NiKom): 
+
+* Export of users and their passwords (unless you run NiKom with a encrypted database, then I have no idea how to solve it)
+* Export of letters, conferences, posts complete with conference names, dates of each post and comments to each post. 
+* Export of status of already read posts, ie you shouldn't have to read them again.
+
+What works (import to Sklaffkom):
+
+* Local user accounts are created in Linux. If a user account in NiKom is created with surname and lastname (ie: Bob Smith) the user Linux login becomes "BobSmith" and the full name (ie: Bob Smith) is displayed in Sklaffkom as usual. If a user simply created a NiKom account named "Bob" then the Linux login becomes "Bob" 
+* All letters are imported to each user with the correct timestamp in UTF-8. 
+* All conferences are created with the same name as in NiKom in UTF-8.
+* All conference posts are imported with the correct author name, post date, subject and body. All in UTF-8.
+* All conference memberships are preserved from NiKom and a user should not have to re-join a conference again.
+* Correct file ownership of the Sklaffkom database is set after import is complete even if script is run as root. 
+
+
+
+
 
 Copy the NiKom data volume from the Amiga to the Sklaffkom computer
 Stop NiKom before running this, then copy the complete
