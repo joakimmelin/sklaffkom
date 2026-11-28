@@ -19,8 +19,8 @@ USER_NAME_OFFSET = 18 * 4
 USER_PASSWORD_OFFSET = USER_NAME_OFFSET + 41 * 4 + 21 + 61
 USER_MOTMED_OFFSET = USER_PASSWORD_OFFSET + 16 + 2 + 1 + 6 + (2048 // 8)
 MOTE_RECORD = struct.Struct(">8x14l4hB41s70s50s80s")
-# Head files in the persisted NiKom format use a 38-byte subject field.
-HEADER_RECORD = struct.Struct(">3h39l38s")
+# Header contains 38 longs and a 41-byte subject, followed by one alignment byte.
+HEADER_RECORD = struct.Struct(">3h38l41sx")
 HEADER_SIZE = HEADER_RECORD.size
 
 
@@ -201,7 +201,7 @@ def post_records(root):
                 reply = values[38]
                 reply_conference = conference_by_text.get(reply, -1)
                 yield (conference, number, values[3], values[22], reply,
-                       values[19], reply_conference, c_string(values[42]), b"".join(body_lines))
+                       values[19], reply_conference, c_string(values[41]), b"".join(body_lines))
 
 
 def export(root, output):
