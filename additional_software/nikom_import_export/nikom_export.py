@@ -12,12 +12,15 @@ import re
 import struct
 import sys
 import unicodedata
+import zlib
 
 
 SYSINFO = struct.Struct(">12l2h")
 USER_NAME_OFFSET = 18 * 4
+USER_MAIL_READ_OFFSET = 7 * 4
 USER_PASSWORD_OFFSET = USER_NAME_OFFSET + 41 * 4 + 21 + 61
 USER_MOTMED_OFFSET = USER_PASSWORD_OFFSET + 16 + 2 + 1 + 6 + (2048 // 8)
+UNREAD_STATE_SIZE = 4 + (32768 // 8) + (2048 * 4)
 MOTE_RECORD = struct.Struct(">8x14l4hB41s70s50s80s")
 # Header contains 38 longs and a 41-byte subject, followed by one alignment byte.
 HEADER_RECORD = struct.Struct(">3h38l41sx")
@@ -71,7 +74,7 @@ def field(value):
 def memberships(data):
     bitmap = data[USER_MOTMED_OFFSET:USER_MOTMED_OFFSET + (2048 // 8)]
     ids = []
-    for conference in range(1, 2048):
+    for conference in range(2048):
         if bitmap[conference // 8] & (1 << (7 - (conference % 8))):
             ids.append(str(conference).encode("ascii"))
     return b",".join(ids)
@@ -90,14 +93,22 @@ def iter_users(root):
             data_path = os.path.join(user.path, "Data")
             with open(data_path, "rb") as file:
                 data = file.read()
-            if len(data) < USER_PASSWORD_OFFSET + 16:
+            if len(data) < USER_MOTMED_OFFSET + (2048 // 8):
                 fail("truncated " + data_path)
             name = c_string(data[USER_NAME_OFFSET:USER_NAME_OFFSET + 41])
             if not name:
                 continue
             last_session = struct.unpack_from(">l", data, 8)[0]
+            mail_read_pointer = struct.unpack_from(">l", data, USER_MAIL_READ_OFFSET)[0]
             password = c_string(data[USER_PASSWORD_OFFSET:USER_PASSWORD_OFFSET + 16])
-            entries.append((user_id, last_session, name, password, memberships(data), user.path))
+            unread_path = os.path.join(user.path, "UnreadTexts")
+            with open(unread_path, "rb") as unread_file:
+                unread_state = unread_file.read()
+            if len(unread_state) != UNREAD_STATE_SIZE:
+                fail("invalid unread state " + unread_path)
+            entries.append((user_id, last_session, name, password,
+                            memberships(data), mail_read_pointer,
+                            unread_state, user.path))
     return sorted(entries)
 
 
@@ -208,9 +219,12 @@ def export(root, output):
     with open(output, "w", encoding="ascii", newline="\n") as out:
         out.write("NIKOM-MIGRATION-1\n")
         users = list(iter_users(root))
-        for user_id, last_session, name, password, member_ids, user_path in users:
-            out.write("U|%d|%d%s%s%s\n" %
-                      (user_id, last_session, field(name), field(password), field(member_ids)))
+        for (user_id, last_session, name, password, member_ids,
+             mail_read_pointer, unread_state, user_path) in users:
+            out.write("U|%d|%d%s%s%s%s\n" %
+                      (user_id, last_session, field(name), field(password),
+                       field(member_ids), field(str(mail_read_pointer).encode("ascii"))))
+            out.write("R|%d%s\n" % (user_id, field(zlib.compress(unread_state, 9))))
             for owner, number, values, body in letters(user_id, user_path):
                 fields = [values[key] for key in (b"System-ID", b"From", b"To", b"Reply", b"Date", b"Subject")]
                 out.write("M|%d|%d%s\n" % (owner, number, "".join(field(value) for value in fields) + field(body)))
