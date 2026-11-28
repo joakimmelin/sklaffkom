@@ -10,7 +10,7 @@ What works (export from NiKom):
 
 * Export of users and their passwords (unless you run NiKom with a encrypted database, then I have no idea how to solve it)
 * Export of letters, conferences, posts complete with conference names, dates of each post and comments to each post. 
-* Export of status of already read posts, ie you shouldn't have to read them again. ** This is not working properly yet.**
+* Export of status of already read posts, ie you shouldn't have to read them again.
 
 What works (import to Sklaffkom):
 
