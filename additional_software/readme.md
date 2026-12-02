@@ -1,1 +1,1 @@
-This is additional free software compiled for use with Sklaffkom. 
+This is additional free software for use with Sklaffkom.  We leave no warranties, promises, guarantees, etc.  Enjoy! 
