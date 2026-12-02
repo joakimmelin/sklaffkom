@@ -1,0 +1,10 @@
+[mastodon]
+# Base URL of the Mastodon server, without a trailing slash.
+instance = https://mastodon.example
+# Create an access token with read:accounts, read:statuses, read:notifications,
+# and write:statuses scopes.
+access_token = replace-with-a-token
+# Existing SklaffKOM conference name or numeric ID.
+conference = Public
+poll_seconds = 60
+visibility = unlisted

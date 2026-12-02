@@ -1,0 +1,18 @@
+[Unit]
+Description=SklaffKOM Mastodon bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sklaff
+Group=sklaff
+Environment=SKLAFFDIR=/usr/local/sklaff
+ExecStart=/usr/bin/python3 /usr/local/libexec/sklaffkom/mastodon_bridge.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
