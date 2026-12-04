@@ -1,10 +1,16 @@
-# Migrate from NiKom to Sklaffkom
+# Migrate from NiKom to Sklaffkom: the why
 
 These are two Python scripts developed to export all user data, letters, conferences and posts from [NiKom](https://github.com/punktniklas/NiKom) to [Sklaffkom](https://github.com/joakimmelin/sklaffkom). I've been working on this for some time for a very simple reason:  I run a [NiKom based BBS](https://www.deltacity.se) that's been online for 10+ years and have over 200 users and close to 30000 posts in a number of conferences. Problem is, even though NiKom is a very fine, very stable, piece of software it also requires a Amiga computer, physical or emulated. I've been running this in a emulated Amiga 3000 for a couple of years now and I'm tired of running a virtual Windows 10 PC in Proxmox and then run a emulated Amiga under that with all the issues that comes with it. Yes I know I can emulate a Amiga in Linux but it still eats CPU like popcorn and it has it's separate issues with mouse tracking, etc. 
 
-So I wanted to move from NiKom to Sklaffkom since I spend most of my time tinkering with the latter anyway. 
+Since NiKom is running an emulated Amiga it also suffers from the TCP/IP implementation that the Amiga OS brings with it. I wanted my users to be able to stay online in my BBS 24/7 if they wanted to - with NiKom this becomes a challenge since NiKom has to launch separate executables for each node available for logins and I also have to run a [protection script](https://github.com/punktniklas/NiKom/tree/master/Extras/Botcheck) before any telnet logins to make sure script kiddies doesn't bring the system down with repeated login attempts.  
 
-This is a very simple instruction on how to do that. 
+I'm not dumping on NiKom here - it's a VERY fine piece of software written by a fellow swede (a very nice person too) but it is a product of it's time and for me it's not really working out anymore. 
+
+Also: there is a personal reason to do this move. I wanted to move from NiKom to Sklaffkom since I spend most of my time tinkering with the latter anyway and it was always my dream as a young lad to run a big Sklaffkom system. (other kids my age dreamed of fame, fortune and unlimited pizza. I'm built differently...)
+
+Anyway - this is a very simple instruction on how to do that. 
+
+# The what
 
 What works (export from NiKom): 
 
