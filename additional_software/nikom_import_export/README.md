@@ -14,7 +14,7 @@ What works (export from NiKom):
 
 What works (import to Sklaffkom):
 
-* Local user accounts are created in Linux. If a user account in NiKom is created with surname and lastname (ie: Bob Smith) the user Linux login becomes "BobSmith" and the full name (ie: Bob Smith) is displayed in Sklaffkom as usual. If a user simply created a NiKom account named "Bob" then the Linux login becomes "Bob".
+* Local user accounts are created in Linux. If a user account in NiKom is created with surname and lastname (ie: Bob Smith) the user Linux login becomes "bobsmith" and the full name (ie: Bob Smith) is displayed in Sklaffkom as usual. If a user simply created a NiKom account named "Bob" then the Linux login becomes "bob".
 * Each imported user gets the correct shell set in /etc/passwd (ie: /usr/local/bin/sklaffkom). 
 * All letters are imported to each user with the correct timestamp in UTF-8. 
 * All conferences are created with the same name as in NiKom in UTF-8.
@@ -22,12 +22,10 @@ What works (import to Sklaffkom):
 * All conference memberships are preserved from NiKom and a user should not have to re-join a conference again.
 * Correct file ownership of the Sklaffkom database is set after import is complete even if script is run as root. 
 
+# How to do it
 
-
-Copy the NiKom data volume from the Amiga to the Sklaffkom computer
-Stop NiKom before running this, then copy the complete
-data root containing
-`DatoCfg`, `Users`, and `Moten`, at `~/backup`, then run:
+Copy the NiKom data volume from the Amiga to the Sklaffkom computer (stop NiKom before running this). Then copy the complete
+data root containing folders `DatoCfg`, `Users`, and `Moten`, to `~/backup`. Then run:
 
 ```sh
 python3 ../NiKom/Tools/NiKomExport/nikom_export.py
@@ -35,8 +33,7 @@ python3 ../NiKom/Tools/NiKomExport/nikom_export.py
 
 This reads `~/backup` and writes `~/code/NikomExport.dat`. Pass the data root and output path as positional arguments to override those defaults.
 
-The reader expects the original big-endian NiKom files and stops on truncated
-records. It does not modify the NiKom data.
+The reader expects the original big-endian NiKom files and stops on truncated records. It does not modify the NiKom data.
 
 Disable all Sklaffkom logins and then run: 
 
@@ -44,13 +41,8 @@ Disable all Sklaffkom logins and then run:
 python3 tools/nikom_import.py NiKomExport.dat --sklaffdir /usr/local/sklaff
 ```
 
-Use `--dry-run` first. The importer uses an exclusive lock and a source-record
-ledger. User and conference names are matched case-insensitively. New users
-receive synthetic Sklaff IDs and mailbox directories; they are application
-records, and a Rocky Linux account whose username is the first name, full
-name is the GECOS value, password is copied from NiKom, and shell is
-`/usr/local/bin/sklaffkom`. Run as root. Existing users, conferences, letters,
+Use `--dry-run` first to check what will be done. The importer uses an exclusive lock and a source-record ledger. User and conference names are matched case-insensitively. New users receive synthetic Sklaff IDs and mailbox directories; they are application records, and a Rocky Linux account whose username is the first name, full name is the GECOS value, password is copied from NiKom, and shell is `/usr/local/bin/sklaffkom`. Run as root. Existing users, conferences, letters,
 posts, and memberships are never replaced. NiKom conference memberships are added to each imported user's `confs` file. Existing conference metadata is updated only to advance its last-post counter. Use `--skip-system-accounts` only for tests.
 
-Make sure all Sklaffkom database files are owned by user and group sklaff. 
+Make sure all Sklaffkom database files are owned by user and group sklaff. The import script will do this for you but check anyway - Sklaffkom will crash otherwise. 
 
