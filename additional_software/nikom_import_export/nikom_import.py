@@ -217,6 +217,7 @@ def linux_username(full_name):
     login = "".join(char for char in unicodedata.normalize("NFKD", login)
                     if not unicodedata.combining(char))
     login = login.encode("ascii", "ignore").decode("ascii")
+    login = login.lower()
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*", login):
         raise RuntimeError("cannot derive a valid Linux username from " + repr(full_name))
     return login
@@ -249,15 +250,27 @@ def create_linux_account(full_name, password):
     return username
 
 
+def add_mailtoss_login(root, username):
+    path = os.path.join(root, "mailtoss.sh")
+    command = f"/usr/local/bin/mailtoss {username}".encode("ascii")
+    lines = split_lines(path)
+    if command + b"\n" in lines or command in lines:
+        return
+    if not lines:
+        append_new(path, b"#!/bin/bash\n")
+    append_new(path, command + b"\n")
+
+
 def ensure_user(root, user_file, users, next_id, source_id, name, password, report, dry_run,
                 skip_system_accounts):
     key = name.lower()
     if key in users:
-        if not dry_run and not skip_system_accounts:
+        if not dry_run:
             username = linux_username(name)
-            if system_account(username) is None:
+            if not skip_system_accounts and system_account(username) is None:
                 account = create_linux_account(name, password)
                 report.append(f"created Linux account {account!r}")
+            add_mailtoss_login(root, username)
         return users[key], next_id
     uid = max(next_id + 1, 1)
     users[key] = uid
@@ -268,9 +281,12 @@ def ensure_user(root, user_file, users, next_id, source_id, name, password, repo
         append_new(os.path.join(root, "user", str(uid), "confs"), b"0:\n")
         append_new(os.path.join(root, "user", str(uid), "sklaffrc"), b"")
         append_new(os.path.join(root, "mbox", str(uid), "mailbox"), b"0:0:0:0:0:14:0:Brevl}dan\n")
+        username = linux_username(name)
         if not skip_system_accounts:
             account = create_linux_account(name, password)
             report.append(f"created Linux account {account!r}")
+            username = account
+        add_mailtoss_login(root, username)
     report.append(f"created user {name!r} as uid {uid}")
     return uid, uid
 
