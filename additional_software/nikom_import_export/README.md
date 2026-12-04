@@ -46,3 +46,7 @@ posts, and memberships are never replaced. NiKom conference memberships are adde
 
 Make sure all Sklaffkom database files are owned by user and group sklaff. The import script will do this for you but check anyway - Sklaffkom will crash otherwise. 
 
+# Other things
+
+The import script also creates a file called ```mailtoss.sh``` in the SKlaffkom directory which adds all the imported users and the line ```/usr/local/bin/mailtoss <username>".  This may be helpful since it enabled email import for the imported users, which may be quite a few (in my case 200+ users).  Check the script properly before running it and make sure it has correct permissions set. 
+
