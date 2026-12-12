@@ -20,13 +20,18 @@ What works (export from NiKom):
 
 What works (import to Sklaffkom):
 
-* Local user accounts are created in Linux. If a user account in NiKom is created with surname and lastname (ie: Bob Smith) the user Linux login becomes "bobsmith" and the full name (ie: Bob Smith) is displayed in Sklaffkom as usual. If a user simply created a NiKom account named "Bob" then the Linux login becomes "bob".
+* Local user accounts are created in Linux. If a user account in NiKom is created with surname and lastname (ie: Bob Smith) the user Linux login becomes "bobsmith" and the full name (ie: Bob Smith) is set in ```/etc/passwd``` displayed in Sklaffkom as usual. If a user simply created a NiKom account named "Bob" then the Linux login becomes "bob".
 * Each imported user gets the correct shell set in /etc/passwd (ie: /usr/local/bin/sklaffkom). 
 * All letters are imported to each user with the correct timestamp in UTF-8. 
 * All conferences are created with the same name as in NiKom in UTF-8.
 * All conference posts are imported with the correct author name, post date, subject and body. All in UTF-8.
 * All conference memberships are preserved from NiKom and a user should not have to re-join a conference again.
-* Correct file ownership of the Sklaffkom database is set after import is complete even if script is run as root. 
+* Correct file ownership of the Sklaffkom database is set after import is complete even if script is run as root.
+* Reuses matching conferences case insensitively.
+* Appends imported posts after existing post IDs.
+* Preserves matched conference metadata.
+* Stops rewriting previously imported posts and letters.
+* Keeps metadata updates only for conferences created by the import.
 
 # How to do it
 
