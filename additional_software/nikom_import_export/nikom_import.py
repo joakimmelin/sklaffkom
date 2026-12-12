@@ -535,7 +535,9 @@ def import_file(input_path, root, dry_run, skip_system_accounts):
     ledger = os.path.join(root, "etc", ".nikom-imported")
     users, next_user = read_users(user_file)
     confs, next_conf = parse_confs(conf_file)
+    existing_conf_ids = {value[0] for value in confs.values()}
     user_map, conf_map, memberships = {}, {}, []
+    created_confs = set()
     unread_states, mail_read_pointers = {}, {}
     posts, letters = [], []
     report = []
@@ -587,6 +589,8 @@ def import_file(input_path, root, dry_run, skip_system_accounts):
                 name = source_text(b64(p[4]))
                 cid, next_conf = ensure_conf(root, conf_file, confs, next_conf, int(p[1]), name, int(p[2]), int(p[3]), 0, report, dry_run)
                 conf_map[int(p[1])] = cid
+                if cid not in existing_conf_ids:
+                    created_confs.add(cid)
             elif p[0] == b"P":
                 posts.append((key, p, record_id in done))
             elif p[0] == b"M":
@@ -623,10 +627,6 @@ def import_file(input_path, root, dry_run, skip_system_accounts):
             if destination is None:
                 found = find_letter(root, owner, dest_author, subject, body)
                 destination = (owner, found) if found is not None else None
-            if destination is not None and stamp:
-                path = os.path.join(root, "mbox", str(destination[0]), str(destination[1]))
-                if not dry_run and update_record_time(path, stamp):
-                    report.append(f"updated date for letter {p[2]} (uid {p[1]})")
             if destination is not None and int(p[2]) < mail_read_pointers.get(int(p[1]), 0):
                 read_mail_numbers.setdefault(destination[0], []).append(destination[1])
             elif destination is None:
@@ -682,11 +682,6 @@ def import_file(input_path, root, dry_run, skip_system_accounts):
         if already_imported:
             if destination is not None:
                 num = destination[1]
-                stamp = int(p[4])
-                path = os.path.join(root, "db", str(destination[0]), str(num))
-                subject = post_subject(b64(p[8]))
-                if not dry_run and update_post_record(path, stamp, subject):
-                    report.append(f"reconciled post {p[2]} in conference {p[1]}")
             else:
                 report.append(f"could not locate imported post {p[2]} in conference {p[1]} to check its date")
                 continue
@@ -701,12 +696,10 @@ def import_file(input_path, root, dry_run, skip_system_accounts):
         body, body_lines = post_body(b64(p[9]))
         subject = post_subject(b64(p[8]))
         post = f"{num}:{author}:{int(p[4])}:{comment}:{comment_conf}:{user_map.get(int(p[6]), 0)}:{body_lines}:0\n".encode() + subject + b"\n" + body
-        if already_imported and (not int(p[5]) or parent is not None):
-            path = os.path.join(root, "db", str(destination[0]), str(num))
-            update_post_link(path, comment, comment_conf, dry_run)
         if not already_imported and not dry_run:
             append_new(os.path.join(root, "db", str(cid), str(num)), post)
-            update_conf_last(conf_file, cid, num)
+            if cid in created_confs:
+                update_conf_last(conf_file, cid, num)
             append_new(ledger, key + b"\n")
             append_mapping(ledger, "P", p[1], p[2], cid, num)
 
