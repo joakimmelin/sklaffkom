@@ -20,7 +20,7 @@ What works (export from NiKom):
 
 What works (import to Sklaffkom):
 
-* Local user accounts are created in Linux. If a user account in NiKom is created with surname and lastname (ie: Bob Smith) the user Linux login becomes "bobsmith" and the full name (ie: Bob Smith) is set in ```/etc/passwd``` displayed in Sklaffkom as usual. If a user simply created a NiKom account named "Bob" then the Linux login becomes "bob".
+* Local user accounts are created in Linux. If a user account in NiKom is created with surname and lastname (ie: Bob Smith) the user Linux login becomes "bobsmith" and the full name (ie: Bob Smith) is set in ```/etc/passwd``` and is thus displayed in Sklaffkom as usual. If a user simply created a NiKom account named "Bob" then the Linux login becomes "bob".
 * Each imported user gets the correct shell set in /etc/passwd (ie: /usr/local/bin/sklaffkom). 
 * All letters are imported to each user with the correct timestamp in UTF-8. 
 * All conferences are created with the same name as in NiKom in UTF-8.
@@ -59,5 +59,5 @@ Make sure all Sklaffkom database files are owned by user and group sklaff. The i
 
 # Other things
 
-The import script also creates a file called ```mailtoss.sh``` in the SKlaffkom directory which adds all the imported users and the line ```/usr/local/bin/mailtoss <username>".  This may be helpful since it enabled email import for the imported users, which may be quite a few (in my case 200+ users).  Check the script properly before running it and make sure it has correct permissions set. 
+The import script also creates a file called ```mailtoss.sh``` in the Sklaffkom directory which adds all the imported users and the line ```/usr/local/bin/mailtoss <username>".  This may be helpful since it enables email import for the imported users, which may be quite a few (in my case 200+ users).  Check the script properly before running it and make sure it has correct permissions set. 
 
