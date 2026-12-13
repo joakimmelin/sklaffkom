@@ -16,4 +16,6 @@ As of 2025-06-09 it has been verified to run with FreeBSD, Linux and MacOS 15.5 
 
 Since the ancient nlist() hack to find command functions has now been replaced with plain ISO C it should be able to run on almost any modern *nix-like OS (both 32- and 64-bit) with only minor modifications.
 
+Any systems currently online and running Sklaffkom is listed in [sklaffkom-systems](https://github.com/joakimmelin/sklaffkom/blob/master/sklaffkom-systems). 
+
 Sklaffkom is dedicated to the memory of Staffan Bergström, a BBS-user who died much too young.   
