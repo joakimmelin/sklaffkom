@@ -155,8 +155,3 @@ paydate (for how long they have paid, in format YYYYMMDD).
 online "help" command. Detailed system documentation doesn't exists
 yet, but see the file ADDING for information on adding your own
 commands to SklaffKOM.
-
-13. Not right now but maybe later. <strike>SklaffKOM has a mailinglist called "sklaffkom-list@skom.se".  If
-you are interested in discussions about SklaffKOM, please join this
-list by mailing "sklaffkom-list-request@skom.se".  For questions and
-bug-reports mail "sklaff@skom.se".</strike>
