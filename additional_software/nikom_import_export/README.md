@@ -26,6 +26,7 @@ What works (tested with import to Sklaffkom):
 * All letters are imported to each user with the correct timestamp in UTF-8. When date and time for letters are missing or malformed they are imported with a null value (0). This seems to be the only way forward. The date format in NiKom does not match the date format in Sklaffkom and for some reason this became a big issue. 
 * All conferences are created with the same name as in NiKom in UTF-8.
 * All conference posts are imported with the correct author name, post date, subject and body. All in UTF-8.
+* All footnotes to conference posts are imported properly. 
 * All conference memberships are preserved from NiKom and a user should not have to re-join a conference again.
 * Correct file ownership of the Sklaffkom database is set after import is complete even if script is run as root.
 * Reuses matching conferences case insensitively and adds imported posts after existing post ID.
