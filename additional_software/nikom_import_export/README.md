@@ -21,6 +21,7 @@ What works (export from NiKom):
 What works (tested with import to Sklaffkom):
 
 * Local user accounts are created in Linux. If a user account in NiKom is created with surname and lastname (ie: Bob Smith) the user Linux login becomes "bobsmith" and the full name (ie: Bob Smith) is set in ```/etc/passwd``` and is thus displayed in Sklaffkom as usual. If a user simply created a NiKom account named "Bob" then the Linux login becomes "bob".
+* When creating local accounts and Sklaffkom accounts, the import script makes sure the UID matches between Linux and Sklaffkom. 
 * Each imported user gets the correct shell set in /etc/passwd (ie: /usr/local/bin/sklaffkom). 
 * All letters are imported to each user with the correct timestamp in UTF-8. 
 * All conferences are created with the same name as in NiKom in UTF-8.
