@@ -61,3 +61,10 @@ Make sure all Sklaffkom database files are owned by user and group sklaff. The i
 
 The import script also creates a file called ```mailtoss.sh``` in the Sklaffkom directory which adds all the imported users and the line ```/usr/local/bin/mailtoss <username>".  This may be helpful since it enables email import for the imported users, which may be quite a few (in my case 200+ users).  Check the script properly before running it and make sure it has correct permissions set. 
 
+The script also creates a .plan file in each directory and sets the correct permissons for that file: 
+
+```
+setfacl -m u:fingerd:r /home/username/.plan
+setfacl -m u:fingerd:--x /home/username
+```
+
