@@ -18,7 +18,7 @@ What works (export from NiKom):
 * Export of letters, conferences, posts complete with conference names, dates of each post and comments to each post. 
 * Export of status of already read posts, ie you shouldn't have to read them again.
 
-What works (import to Sklaffkom):
+What works (tested with import to Sklaffkom):
 
 * Local user accounts are created in Linux. If a user account in NiKom is created with surname and lastname (ie: Bob Smith) the user Linux login becomes "bobsmith" and the full name (ie: Bob Smith) is set in ```/etc/passwd``` and is thus displayed in Sklaffkom as usual. If a user simply created a NiKom account named "Bob" then the Linux login becomes "bob".
 * Each imported user gets the correct shell set in /etc/passwd (ie: /usr/local/bin/sklaffkom). 
@@ -27,8 +27,8 @@ What works (import to Sklaffkom):
 * All conference posts are imported with the correct author name, post date, subject and body. All in UTF-8.
 * All conference memberships are preserved from NiKom and a user should not have to re-join a conference again.
 * Correct file ownership of the Sklaffkom database is set after import is complete even if script is run as root.
-* Reuses matching conferences case insensitively.
-* Appends imported posts after existing post IDs.
+* Reuses matching conferences case insensitively and adds imported posts after existing post ID.
+* Footnotes to a post works. 
 * Preserves matched conference metadata.
 * Stops rewriting previously imported posts and letters.
 * Keeps metadata updates only for conferences created by the import.
@@ -55,6 +55,8 @@ python3 tools/nikom_import.py NiKomExport.dat --sklaffdir /usr/local/sklaff
 Use `--dry-run` first to check what will be done. The importer uses an exclusive lock and a source-record ledger. User and conference names are matched case-insensitively. New users receive synthetic Sklaff IDs and mailbox directories; they are application records, and a Rocky Linux account whose username is the first name, full name is the GECOS value, password is copied from NiKom, and shell is `/usr/local/bin/sklaffkom`. Run as root. Existing users, conferences, letters,
 posts, and memberships are never replaced. NiKom conference memberships are added to each imported user's `confs` file. Existing conference metadata is updated only to advance its last-post counter. Use `--skip-system-accounts` only for tests.
 
+Since you may need to run this script several times, it's constructed to first delete any user accounts and their user groups in Linux and Sklaffkom that match the accounts in the NiKom database dump. 
+
 Make sure all Sklaffkom database files are owned by user and group sklaff. The import script will do this for you but check anyway - Sklaffkom will crash otherwise. 
 
 # Other things
@@ -67,4 +69,5 @@ The script also creates a .plan file in each directory and sets the correct perm
 setfacl -m u:fingerd:r /home/username/.plan
 setfacl -m u:fingerd:--x /home/username
 ```
+This assumes that you have ```fingerd``` installed. Read the guide [here](https://github.com/joakimmelin/sklaffkom/wiki/install-fingerd-on-modern-linux). 
 
