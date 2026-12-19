@@ -10,7 +10,7 @@ The reason for keeping this old codebase alive and working on modern operating s
 
 This version of Sklaffkom is based on the last publically released version by the original team behind Sklaffkom. Later additions to Sklaffkom was added but never released to the world.  
 
-The source code and documentation was updated in June-July 2025 (and onwards) to run on modern 64-bit OSes by Petri Stenberg, Fredrik Björeman, Peter London, Marcus Sundberg and Joakim Melin. Please see the [changelog](https://github.com/joakimmelin/sklaffkom/blob/master/ChangeLog) (not a 100% complete list) for information on what has been changed. 
+The source code and documentation was updated in June-July 2025 (and onwards) to run on modern 64-bit OSes by [Petri Stenberg](https://stenbergit.datos.se/), [Fredrik Björeman](https://bjoreman.com), [Peter London](https://github.com/loppanloppis), [Marcus Sundberg](https://marcussundberg.com/) and [Joakim Melin](https://www.melin.org). Please see the [changelog](https://github.com/joakimmelin/sklaffkom/blob/master/ChangeLog) (not a 100% complete list) for information on what has been changed. 
 
 As of 2025-06-09 it has been verified to run with FreeBSD, Linux and MacOS 15.5 x86_64. Complete instructions on how to compile and install Sklaffkom can be found [here](https://github.com/joakimmelin/sklaffkom/wiki). 
 
