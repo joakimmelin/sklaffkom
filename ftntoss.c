@@ -6140,6 +6140,206 @@ dump_ftn_config_file(const char *path)
     return 0;
 }
 
+#define QUEUE_ROOT SKLAFFDIR "/ftnqueue"
+#define QUEUE_LOCK QUEUE_ROOT "/runner.lock"
+
+static volatile sig_atomic_t queue_interrupted;
+
+static void
+stop_queue(int sig)
+{
+    queue_interrupted = sig;
+}
+
+/* Malformed echo records are retained out of both runners' glob. */
+static int
+quarantine_echo_job(const char *dir, const char *name, const char *path)
+{
+    char bad[PATH_MAX];
+
+    if (snprintf(bad, sizeof(bad), "%s/.%s.bad", dir, name) >= (int)sizeof(bad))
+        return -1;
+    if (link(path, bad) < 0) {
+        perror(bad);
+        return -1;
+    }
+    fprintf(stderr, "[WARN] Malformed echo job saved as %s\n", bad);
+    return 0; /* Caller unlinks the pending name. */
+}
+
+static int
+process_echo_record(const char *dir, const char *name, const char *path)
+{
+    static const char digits[] = "0123456789";
+    static const char area_chars[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-";
+    FILE *fp;
+    char *line = NULL, *number, *end;
+    size_t capacity = 0;
+    ssize_t length;
+    long confnum, textnum;
+    int rc = -1;
+
+    fp = fopen(path, "r");
+    if (!fp) {
+        perror(path);
+        return -1;
+    }
+    length = getline(&line, &capacity, fp);
+    if (length < 0 && ferror(fp)) {
+        perror(path);
+        fclose(fp);
+        free(line);
+        return -1;
+    }
+    fclose(fp);
+    /* As in the script, leave an unfinished first line for another pass. */
+    if (length <= 0 || line[length - 1] != '\n')
+        goto done;
+    line[--length] = '\0';
+    if (strlen(line) != (size_t)length)
+        goto malformed;
+    number = strchr(line, ':');
+    if (!number || number == line)
+        goto malformed;
+    *number++ = '\0';
+    end = strchr(number, ':');
+    if (end)
+        *end = '\0'; /* Timestamp is informational. */
+    if (!*number || number[strspn(number, digits)])
+        goto malformed;
+    errno = 0;
+    textnum = strtol(number, NULL, 10);
+    if (errno || textnum <= 0)
+        goto malformed;
+
+    if (line[strspn(line, digits)] == '\0') {
+        struct export_one_conf_args a;
+        errno = 0;
+        confnum = strtol(line, NULL, 10);
+        if (errno || confnum <= 0 || confnum > INT_MAX)
+            goto malformed;
+        a.confnum = (int)confnum;
+        a.textnum = textnum;
+        rc = run_with_lock(run_export_one_conf_locked, &a);
+    } else {
+        struct export_one_args a;
+        if (line[strspn(line, area_chars)])
+            goto malformed;
+        a.area = line;
+        a.textnum = textnum;
+        rc = run_with_lock(run_export_one_locked, &a);
+    }
+    goto done;
+
+malformed:
+    rc = quarantine_echo_job(dir, name, path);
+done:
+    free(line);
+    return rc;
+}
+
+static int
+process_queue_job(const char *dir, const char *name, int netmail)
+{
+    char path[PATH_MAX];
+    struct stat st;
+    int rc;
+
+    if (snprintf(path, sizeof(path), "%s/%s", dir, name) >= (int)sizeof(path)) {
+        fprintf(stderr, "[ERROR] Queue path too long: %s/%s\n", dir, name);
+        return -1;
+    }
+    if (lstat(path, &st) < 0) {
+        perror(path);
+        return -1;
+    }
+    if (!S_ISREG(st.st_mode))
+        return 0;
+    if (netmail) {
+        struct export_netmail_job_args a = { path };
+        rc = run_with_lock(run_export_netmail_job_locked, &a);
+    } else if (strncmp(name, "@ibol.", 6) == 0) {
+        struct export_ibol_job_args a = { path };
+        if (!ENABLE_IBOL)
+            return 0;
+        rc = run_with_lock(run_export_ibol_job_locked, &a);
+    } else {
+        rc = process_echo_record(dir, name, path);
+    }
+    if (rc != 0) {
+        fprintf(stderr, "[WARN] FTN queue job retained: %s\n", path);
+        return -1;
+    }
+    if (unlink(path) < 0) {
+        perror(path);
+        return -1;
+    }
+    return 0;
+}
+
+static int
+process_pending_dir(const char *dir, int netmail)
+{
+    struct dirent **entries;
+    int i, count, rc = 0;
+
+    count = scandir(dir, &entries, NULL, alphasort);
+    if (count < 0) {
+        if (errno == ENOENT)
+            return 0;
+        perror(dir);
+        return -1;
+    }
+    for (i = 0; i < count; i++) {
+        const char *name = entries[i]->d_name;
+        if (!queue_interrupted && name[0] != '.' &&
+            process_queue_job(dir, name, netmail) != 0)
+            rc = -1;
+        free(entries[i]);
+    }
+    free(entries);
+    return rc;
+}
+
+static int
+process_queue(void)
+{
+    struct sigaction action = {0};
+    int rc;
+
+    /* This command owns the process. Finish the current export and unlink
+     * before releasing runner.lock on a normal cron shutdown. */
+    action.sa_handler = stop_queue;
+    sigemptyset(&action.sa_mask);
+    action.sa_flags = SA_RESTART;
+    if (sigaction(SIGHUP, &action, NULL) || sigaction(SIGINT, &action, NULL) ||
+        sigaction(SIGTERM, &action, NULL)) {
+        perror("sigaction");
+        return -1;
+    }
+    if (mkdir(QUEUE_LOCK, 0700) < 0) {
+        if (errno == EEXIST)
+            return 0;
+        perror(QUEUE_LOCK);
+        return -1;
+    }
+    /* The direct export commands print setup details on stdout. */
+    if (freopen("/dev/null", "w", stdout) == NULL) {
+        perror("/dev/null");
+        rc = -1;
+    } else {
+        rc = process_pending_dir(QUEUE_ROOT "/pending", 0);
+        if (!queue_interrupted && process_pending_dir(QUEUE_ROOT "/netmail/pending", 1))
+            rc = -1;
+    }
+    if (rmdir(QUEUE_LOCK) < 0) {
+        perror(QUEUE_LOCK);
+        return -1;
+    }
+    return queue_interrupted ? -1 : rc;
+}
+
 int
 main(int argc, char **argv)
 {
@@ -6156,7 +6356,8 @@ main(int argc, char **argv)
 
     /* Import and diagnostics always work; only outbound .MSG export is gated. */
     if (!ENABLE_FTN_POSTING && argc > 1 &&
-        (strcmp(argv[1], "--export-one") == 0 ||
+        (strcmp(argv[1], "--process-queue") == 0 ||
+         strcmp(argv[1], "--export-one") == 0 ||
          strcmp(argv[1], "--export-one-conf") == 0 ||
          strcmp(argv[1], "--export-test") == 0 ||
          strcmp(argv[1], "--export-netmail-job") == 0 ||
@@ -6166,6 +6367,9 @@ main(int argc, char **argv)
             "(configure with --enable-ftn-posting).\n");
         return 1;
     }
+
+    if (argc == 2 && strcmp(argv[1], "--process-queue") == 0)
+        return process_queue() == 0 ? 0 : 1;
 
     if (argc == 2 && strcmp(argv[1], "--dump-ftn-config") == 0) {
         return dump_ftn_config_file(CRASHMAIL_PREFS_FILE) == 0 ? 0 : 1;
@@ -6333,6 +6537,7 @@ main(int argc, char **argv)
         fprintf(stderr, "       %s --diagnose <FTN-area> --include-unsafe\n", argv[0]);
         fprintf(stderr, "       %s --import-all-areas\n", argv[0]);
         fprintf(stderr, "       %s --import-all-areas --include-unsafe\n", argv[0]);
+        fprintf(stderr, "       %s --process-queue\n", argv[0]);
         fprintf(stderr, "       %s --export-test <FTN-area>\n", argv[0]);
         fprintf(stderr, "       %s --export-one <FTN-area> <textnum>\n", argv[0]);
         fprintf(stderr, "       %s --export-one-conf <confnum> <textnum>\n", argv[0]);
