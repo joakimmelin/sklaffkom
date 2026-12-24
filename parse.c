@@ -36,6 +36,44 @@ struct hitlist {
 
 int find_max_match(struct hitlist * hl);
 
+/* Compare fully spelled mandatory words, ignoring optional words. */
+static void
+mandatory_words(const char *src, char *dst)
+{
+    int depth = 0, space = 0;
+    char *start = dst;
+
+    while (*src) {
+        if (*src == '(') {
+            depth++;
+        } else if (*src == ')' && depth) {
+            depth--;
+        } else if (!depth) {
+            if (isspace((unsigned char)*src) || *src == '.') {
+                space = dst != start;
+            } else {
+                if (space)
+                    *dst++ = ' ';
+                space = 0;
+                *dst++ = *src;
+            }
+        }
+        src++;
+    }
+    *dst = '\0';
+    up_string(start);
+}
+
+static int
+exact_command(const char *command, const char *input)
+{
+    LINE cmd, typed;
+
+    mandatory_words(command, cmd);
+    mandatory_words(input, typed);
+    return strcmp(cmd, typed) == 0;
+}
+
 /*
  * parse - parse user input and return pointer to function
  * args: pointer to user input (buf), pointer to argument returned (args)
@@ -48,6 +86,7 @@ parse(char *buf, char *args)
     struct hitlist hl[MAX_COMMANDS];
     int i, found, full_hit, arg_hit, part_hit, max_words;
 	int full_ind = -1, arg_ind = -1, part_ind = -1;
+    int exact_hit = 0, exact_ind = -1, prefix_hit = 0;
     if (atol(buf)) {
         sprintf(buf, "%s %ld", MSG_TEXTPROMPT2, atol(buf));
     }
@@ -79,6 +118,10 @@ parse(char *buf, char *args)
             (hl[i].matched_found == found)) {   /* A Roxette hit */
             full_hit++;
             full_ind = i;
+            if (exact_command(Par_ent[i].cmd, buf)) {
+                exact_hit++;
+                exact_ind = i;
+            }
         } else if ((hl[i].matched_wanted == hl[i].wanted) &&
             (hl[i].matched_found < found)) {
             arg_hit++;
@@ -87,6 +130,9 @@ parse(char *buf, char *args)
             (hl[i].matched_wanted < hl[i].wanted)) {
             part_hit++;
             part_ind = i;
+            /* Only count longer commands matching all input words. */
+            if (hl[i].matched_wanted == found)
+                prefix_hit++;
         }
         i++;
     }
@@ -94,14 +140,18 @@ parse(char *buf, char *args)
     /* DBG	output("full_hit: %d arg_hit: %d part_hit: %d\n", */
     /* DBG      full_hit, arg_hit, part_hit); */
 
-    if (full_hit == 1) {
+    /* An exact command takes precedence over abbreviations. */
+    if (exact_hit == 1)
+        return Par_ent[exact_ind].addr;
+
+    if (full_hit == 1 && prefix_hit == 0) {
 
         /* DBG		output("cmd: [%s] func: [%s] addr: [%ld]\n", */
         /* DBG	  Par_ent[full_ind].cmd, Par_ent[full_ind].func, */
         /* DBG	  Par_ent[full_ind].addr); */
 
         return Par_ent[full_ind].addr;
-    } else if (full_hit > 1) {
+    } else if (full_hit > 1 || (full_hit && prefix_hit)) {
         max_words = find_max_match(hl);
 
         /* DBG			output("max_words: %d\n", max_words); */
