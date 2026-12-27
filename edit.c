@@ -146,6 +146,24 @@ append_wrapped_quote(struct EDIT_BUF **current, long *numlines,
 }
 
 /*
+ * strip_quote_cr - remove carriage returns left by CRLF input.
+ *
+ * The text parser splits at LF only. A retained CR would become an
+ * embedded cursor movement when the editor joins source lines.
+ */
+static void
+strip_quote_cr(char *line)
+{
+    char *src, *dst;
+
+    for (src = dst = line; *src; src++) {
+        if (*src != '\r')
+            *dst++ = *src;
+    }
+    *dst = '\0';
+}
+
+/*
  * add_quote_source_line - add one source line to a quoted paragraph
  */
 
@@ -681,22 +699,24 @@ if (c == 0xC3) {
                         oldbuf = buf;
                         close_file(fd);
                         buf = get_text_entry(buf, &te);
-            		tb = te.body;
-			/* Some new code below to prevent segfault when quoting Usenet posts, 2025-08-15 PL */
+                        tb = te.body;
 
-		    if (!tb) { /* No body found -> nothing to quote */
-    			output("\n%s\n\n", MSG_NOBODYQUOTE);
-    			goto done_quote;
-		    }
-		    if (!te.th.author) {
-    			struct TEXT_BODY *scan = tb;     
-    			while (scan && scan->line[0] != '\0') {
-        		scan = scan->next;
-    		    }
-    		    if (scan && scan->next) {
-        		tb = scan->next;
-    		    }
-		}
+                        /*
+                         * Like display_text() with Header disabled, skip the
+                         * external header up to and including the blank line.
+                         * Quoting must not depend on the Header flag.
+                         */
+                        if (!te.th.author) {
+                            while (tb && !is_blank_line(tb->line))
+                                tb = tb->next;
+                            if (tb)
+                                tb = tb->next;
+                        }
+
+                        if (!tb) {
+                            output("\n%s\n\n", MSG_NOBODYQUOTE);
+                            goto done_quote;
+                        }
 			qt = 0;
 			output("\n%s\n\n", MSG_QUSE);
 
@@ -708,6 +728,7 @@ if (c == 0xC3) {
 
 			while (tb) {
     			const char *qline = tb->line;
+                            strip_quote_cr(tb->line);
     			output("> %s", qline);
     			Lines = 1;
 
@@ -731,7 +752,7 @@ if (c == 0xC3) {
                             if (c2 == MSG_YESANSWER) {
                                 Lines = 1;
 
-                                if (*qline == '\0') {
+                                if (is_blank_line(qline)) {
                                     if (flush_quote_paragraph(&ptr,
                                             &numlines, quote_paragraph,
                                             &quote_length) == -1
