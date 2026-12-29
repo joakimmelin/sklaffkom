@@ -23,7 +23,9 @@ What works (tested with import to Sklaffkom):
 * Local user accounts are created in Linux. If a user account in NiKom is created with surname and lastname (ie: Bob Smith) the user Linux login becomes "bobsmith" and the full name (ie: Bob Smith) is set in ```/etc/passwd``` and is thus displayed in Sklaffkom as usual. If a user simply created a NiKom account named "Bob" then the Linux login becomes "bob".
 * When creating local accounts and Sklaffkom accounts, the import script makes sure the UID matches between Linux and Sklaffkom. 
 * Each imported user gets the correct shell set in /etc/passwd (ie: /usr/local/bin/sklaffkom). 
-* All letters are imported to each user with the correct timestamp in UTF-8. When date and time for letters are missing or malformed they are imported with a null value (0). This seems to be the only way forward. The date format in NiKom does not match the date format in Sklaffkom and for some reason this became a big issue. 
+* All letters are imported to each user with the correct timestamp in UTF-8. When date and time for letters are missing or malformed they are imported with a null value (0). This seems to be the only way forward. The date format in NiKom does not match the date format in Sklaffkom and for some reason this became a big issue.
+* If a user already exists in both systems the accounts are completely merged.
+* If an import fails for some reason you can re-runt the import script again and it will delete all the Linux accounts previously created. 
 * All conferences are created with the same name as in NiKom in UTF-8.
 * All conference posts are imported with the correct author name, post date, subject and body. All in UTF-8.
 * All footnotes to conference posts are imported properly. 
@@ -51,7 +53,7 @@ The reader expects the original big-endian NiKom files and stops on truncated re
 Disable all Sklaffkom logins and then run: 
 
 ```sh
-python3 tools/nikom_import.py NiKomExport.dat --sklaffdir /usr/local/sklaff
+python3 tools/nikom_import.py NikomExport.dat --sklaffdir /usr/local/sklaff
 ```
 
 Use `--dry-run` first to check what will be done. The importer uses an exclusive lock and a source-record ledger. User and conference names are matched case-insensitively. New users receive synthetic Sklaff IDs and mailbox directories; they are application records, and a Rocky Linux account whose username is the first name, full name is the GECOS value, password is copied from NiKom, and shell is `/usr/local/bin/sklaffkom`. Run as root. Existing users, conferences, letters,
