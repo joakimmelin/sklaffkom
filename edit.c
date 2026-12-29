@@ -31,7 +31,7 @@
 #include "sklaff.h"
 #include "ext_globals.h"
 
-#define QUOTE_LINE_WIDTH 73
+#define QUOTE_LINE_WIDTH 74 /* Match the normal editor input width. */
 #define QUOTE_PREFIX_LEN 2
 #define QUOTE_TEXT_WIDTH (QUOTE_LINE_WIDTH - QUOTE_PREFIX_LEN)
 
@@ -69,7 +69,7 @@ append_quote_line(struct EDIT_BUF **current, long *numlines,
 }
 
 /*
- * append_wrapped_quote - word-wrap one quoted paragraph
+ * append_wrapped_quote - quote one source line, wrapping only if needed
  */
 
 static int
@@ -82,6 +82,12 @@ append_wrapped_quote(struct EDIT_BUF **current, long *numlines,
     char tail[QUOTE_TEXT_WIDTH + 1];
     size_t remaining, take, advance, wordlen;
     int wrote_line;
+
+    /* Preserve source line breaks, indentation and signature separators. */
+    if (is_blank_line(text))
+        return append_quote_line(current, numlines, "", 0);
+    if (strlen(text) <= QUOTE_TEXT_WIDTH)
+        return append_quote_line(current, numlines, text, strlen(text));
 
     start = text;
     wrote_line = 0;
@@ -149,7 +155,7 @@ append_wrapped_quote(struct EDIT_BUF **current, long *numlines,
  * strip_quote_cr - remove carriage returns left by CRLF input.
  *
  * The text parser splits at LF only. A retained CR would become an
- * embedded cursor movement when the editor joins source lines.
+ * cursor movement when a quoted line is displayed.
  */
 static void
 strip_quote_cr(char *line)
@@ -162,57 +168,6 @@ strip_quote_cr(char *line)
     }
     *dst = '\0';
 }
-
-/*
- * add_quote_source_line - add one source line to a quoted paragraph
- */
-
-static int
-add_quote_source_line(char **paragraph, size_t *length, size_t *capacity,
-    const char *line)
-{
-    char *newbuf;
-    size_t linelen, needed, newcap;
-
-    linelen = strlen(line);
-    needed = *length + linelen + (*length ? 1 : 0) + 1;
-
-    if (needed > *capacity) {
-        newcap = needed + 256;
-        newbuf = realloc(*paragraph, newcap);
-        if (!newbuf)
-            return -1;
-        *paragraph = newbuf;
-        *capacity = newcap;
-    }
-
-    if (*length)
-        (*paragraph)[(*length)++] = ' ';
-    memcpy(*paragraph + *length, line, linelen);
-    *length += linelen;
-    (*paragraph)[*length] = '\0';
-    return 0;
-}
-
-/*
- * flush_quote_paragraph - write and empty the pending quoted paragraph
- */
-
-static int
-flush_quote_paragraph(struct EDIT_BUF **current, long *numlines,
-    char *paragraph, size_t *length)
-{
-    if (!*length)
-        return 0;
-
-    if (append_wrapped_quote(current, numlines, paragraph) == -1)
-        return -1;
-
-    *length = 0;
-    paragraph[0] = '\0';
-    return 0;
-}
-
 
 /*
  * line_ed - simple line editor
@@ -717,75 +672,43 @@ if (c == 0xC3) {
                             output("\n%s\n\n", MSG_NOBODYQUOTE);
                             goto done_quote;
                         }
-			qt = 0;
-			output("\n%s\n\n", MSG_QUSE);
+                        qt = 0;
+                        output("\n%s\n\n", MSG_QUSE);
 
-                        {
-                            char *quote_paragraph = NULL;
-                            size_t quote_length = 0;
-                            size_t quote_capacity = 0;
-                            int quote_error = 0;
+                        while (tb) {
+                            const char *qline = tb->line;
 
-			while (tb) {
-    			const char *qline = tb->line;
                             strip_quote_cr(tb->line);
-    			output("> %s", qline);
-    			Lines = 1;
+                            output("> %s", qline);
+                            Lines = 1;
 
-    		    if (!qt) {
-        		do c2 = getc(stdin); while (c2 == 255);
-    		    	} else {
-        		c2 = MSG_YESANSWER;
-    		        }
-    		    if ((c2 > 0x40) && (c2 < 0x5e)) {
-        		c2 = c2 + 0x20;
-			}
-    			output("\n");
+                            if (!qt) {
+                                do c2 = getc(stdin); while (c2 == 255);
+                            } else {
+                                c2 = MSG_YESANSWER;
+                            }
+                            if ((c2 > 0x40) && (c2 < 0x5e)) {
+                                c2 = c2 + 0x20;
+                            }
+                            output("\n");
 
-    		    if (c2 == 'q')
-        		break;
-    		    if (c2 == 'a') {
-        		qt = 1;
-        		c2 = MSG_YESANSWER;
-    		        }
+                            if (c2 == 'q')
+                                break;
+                            if (c2 == 'a') {
+                                qt = 1;
+                                c2 = MSG_YESANSWER;
+                            }
 
                             if (c2 == MSG_YESANSWER) {
                                 Lines = 1;
-
-                                if (is_blank_line(qline)) {
-                                    if (flush_quote_paragraph(&ptr,
-                                            &numlines, quote_paragraph,
-                                            &quote_length) == -1
-                                        || append_quote_line(&ptr,
-                                            &numlines, "", 0) == -1) {
-                                        quote_error = 1;
-                                        break;
-                                    }
-                                } else if (add_quote_source_line(
-                                        &quote_paragraph, &quote_length,
-                                        &quote_capacity, qline) == -1) {
-                                    quote_error = 1;
+                                if (append_wrapped_quote(&ptr, &numlines,
+                                        qline) == -1) {
+                                    sys_error("line_ed", 2, "malloc");
                                     break;
                                 }
-                            } else if (flush_quote_paragraph(&ptr,
-                                    &numlines, quote_paragraph,
-                                    &quote_length) == -1) {
-                                quote_error = 1;
-                                break;
                             }
 
-    			tb = tb->next;
-		    }
-
-                            if (!quote_error
-                                && flush_quote_paragraph(&ptr, &numlines,
-                                    quote_paragraph, &quote_length) == -1) {
-                                quote_error = 1;
-                            }
-
-                            free(quote_paragraph);
-                            if (quote_error)
-                                sys_error("line_ed", 2, "malloc");
+                            tb = tb->next;
                         }
 
 			done_quote: ;
