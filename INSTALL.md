@@ -79,6 +79,21 @@ sudo make install       # Update executables
 sudo make upgrade       # Update distributed data and help files
 ```
 
+Should you get this message: 
+
+```
+WARNING: 'aclocal-1.17' is missing on your system.
+You should only need it if you modified 'acinclude.m4' or
+'configure.ac' or m4 files included by 'configure.ac'.
+```
+
+Then go into the offending directory and do this: 
+
+````
+cd /usr/local/src/sklaffkom/vendor/lrzsz
+touch aclocal.m4 configure Makefile.in
+````
+
 `make upgrade` preserves databases, mailboxes and user data. It backs up
 modified `parse.swe`/`parse.eng` files before replacing them, but installed
 help files may be overwritten. Back up locally customized help files first.
